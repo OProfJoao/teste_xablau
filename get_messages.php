@@ -1,28 +1,36 @@
 <?php
 require("phpMQTT.php");
 
-$server = "test.mosquitto.org";
-$port = 1883;
-$topic = "TESTEIcaroTOP";
+$server = "hivemq.com";
+$port = 8883;
+$topic = "TESTEMQTT";
 $client_id = "phpmqtt-" . rand();
 
-$username = "";
-$password = "";
+$username = "nome-da-placa";
+$password = "senha-da-placa";
+$cafile = __DIR__ . "/cacert.pem";
+$message = "";
 
-header('Content-Type: application/json');
 
-$messages = [];
 
 $mqtt = new Bluerhinos\phpMQTT($server, $port, $client_id);
+$mqtt->cafile = $cafile;
 if (!$mqtt->connect(true, NULL, $username, $password)) {
-    echo json_encode(["error" => "Não foi possível conectar ao broker"]);
+    echo "Não foi possível conectar ao broker";
     exit;
 }
 
 // Subscribing e coletando mensagens por 1-2 segundos
-$mqtt->subscribe([$topic => ["qos" => 0, "function" => function ($topic, $msg) use (&$messages) {
-    $messages[] = ["topic" => $topic, "msg" => $msg, "time" => date("H:i:s")];
-}]], 0);
+$mqtt->subscribe([
+    $topic => [
+        "qos" => 0,
+        "function" => function ($topic, $msg) use (&$message) {
+            if (!empty($msg)) {
+                $message = $msg;
+            }
+        }
+    ]
+], 0);
 
 $start = time();
 while (time() - $start < 2) { // escuta 2 segundos
@@ -31,4 +39,4 @@ while (time() - $start < 2) { // escuta 2 segundos
 
 $mqtt->close();
 
-echo json_encode($messages);
+echo $message;
